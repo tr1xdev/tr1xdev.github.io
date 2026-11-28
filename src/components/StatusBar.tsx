@@ -5,7 +5,7 @@ import { cn, led } from '../ui'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-const item = 'inline-flex items-center gap-2 border-r border-r-line px-3.5 whitespace-nowrap'
+const item = 'inline-flex items-center gap-2 border-r border-r-line px-3.5 whitespace-nowrap max-[385px]:px-2'
 const key = 'text-ink-3'
 
 export function StatusBar({ section, onPalette }: { section: string; onPalette: () => void }) {
@@ -41,10 +41,10 @@ export function StatusBar({ section, onPalette }: { section: string; onPalette: 
       </span>
       <button
         type="button"
-        className="ml-auto inline-flex cursor-pointer items-center gap-2 border-0 border-l border-l-line bg-transparent px-3.5 py-0 font-mono text-[11.5px] whitespace-nowrap text-ink-2 hover:text-ink"
+        className="ml-auto inline-flex cursor-pointer items-center gap-2 border-0 border-l border-l-line bg-transparent px-3.5 py-0 font-mono text-[11.5px] whitespace-nowrap text-ink-2 hover:text-ink max-[385px]:px-2"
         onClick={onPalette}
       >
-        <kbd className="text-[10.5px]">{isMac ? '⌘' : 'Ctrl'} K</kbd> commands
+        <kbd className="text-[10.5px] max-[385px]:hidden">{isMac ? '⌘' : 'Ctrl'} K</kbd> commands
       </button>
     </footer>
   )

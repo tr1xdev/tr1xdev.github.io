@@ -58,19 +58,19 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid animate-[fade_0.15s_ease-out] [place-items:start_center] bg-[rgba(0,0,0,0.62)] px-4 pt-[14vh] pb-4 backdrop-blur-[4px]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 grid h-dvh grid-rows-[minmax(0,1fr)] animate-[fade_0.15s_ease-out] [place-items:start_center] bg-[rgba(0,0,0,0.62)] px-4 pt-[14dvh] pb-4 backdrop-blur-[4px]" onMouseDown={onClose}>
       <div
-        className="w-[min(100%,560px)] animate-[rise_0.18s_var(--ease-smooth)] overflow-hidden rounded-card border border-line-2 bg-surface-solid [box-shadow:0_32px_80px_rgba(0,0,0,0.7)]"
+        className="flex max-h-full w-[min(100%,560px)] flex-col animate-[rise_0.18s_var(--ease-smooth)] overflow-hidden rounded-card border border-line-2 bg-surface-solid [box-shadow:0_32px_80px_rgba(0,0,0,0.7)]"
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKey}
       >
-        <div className="flex items-center gap-3 border-b border-b-line px-4 font-mono">
+        <div className="flex shrink-0 items-center gap-3 border-b border-b-line px-4 font-mono">
           <span className="font-bold text-accent-ink" aria-hidden="true">›</span>
           <input
-            className="h-14 flex-1 [border:0] [background:transparent] [font:16px_var(--font-mono)] text-ink [outline:none]"
+            className="h-14 min-w-0 flex-1 [border:0] [background:transparent] [font:16px_var(--font-mono)] text-ink [outline:none]"
             ref={input}
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -84,7 +84,7 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
           />
           <kbd>esc</kbd>
         </div>
-        <ul id="palette-list" className="max-h-90 overflow-y-auto p-1.5" role="listbox">
+        <ul id="palette-list" className="min-h-0 max-h-90 overflow-y-auto overscroll-contain p-1.5" role="listbox">
           {list.length === 0 && (
             <li className={cn(listRow, 'cursor-default py-4 font-mono text-[13px] text-ink-3')}>no matching command</li>
           )}
@@ -104,7 +104,7 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
             </li>
           ))}
         </ul>
-        <div className="flex gap-4 border-t border-t-line px-4 py-2.5 font-mono text-[11px] text-ink-3">
+        <div className="flex shrink-0 gap-4 border-t border-t-line px-4 py-2.5 font-mono text-[11px] text-ink-3">
           <span>↑↓ navigate</span>
           <span>↵ run</span>
           <span>esc close</span>
