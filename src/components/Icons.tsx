@@ -30,11 +30,11 @@ export function Icon({ name, size = 17 }: { name: keyof typeof paths; size?: num
   )
 }
 
-/** Three peaks, drawn on the same incline as the mark in the tab icon. */
+/** The layered summit mark is shared with the favicon. */
 export function Mark() {
   return (
-    <svg width="36" height="28" viewBox="0 0 36 28" className="text-accent" aria-hidden="true" fill="currentColor">
-      <path d="M0 24 12 4h6L6 24zm10 0L22 4h6L16 24zm10 0 9-15 3 5-6 10zm10 0 3-5 3 5z" />
+    <svg width="36" height="32" viewBox="0 0 36 32" className="text-accent" aria-hidden="true" fill="currentColor">
+      <path d="M0 18 13 2h7L7 18zm11 0L24 2l12 16h-7l-5.2-7.1L18 18zM0 21h36l-4 4H4zm7 7h22l-3 3H10z" />
     </svg>
   )
 }

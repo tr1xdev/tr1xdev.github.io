@@ -1,12 +1,22 @@
 /* A static cut-paper model. The only moving parts are the probe and label. */
 .hero-map { min-width: 0; position: relative; container-type: inline-size; }
 .plot-field { position: relative; isolation: isolate; }
+.plot-field::after {
+  content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: radial-gradient(ellipse at 52% 46%, #f5651721, transparent 66%);
+}
 .plot-field::before {
   content: ''; position: absolute; inset: -4% 0; z-index: -1;
-  background: radial-gradient(#b7a69055 .7px, transparent 1px) center / 21px 21px;
+  background: radial-gradient(#baad9955 .85px, transparent 1px) center / 19px 19px;
   mask-image: radial-gradient(ellipse, black 23%, transparent 76%);
 }
 .plot-button { display: block; width: 100%; cursor: zoom-in; }
+@media (prefers-reduced-motion: no-preference) {
+  .plot-button .terrain img { animation: lift .6s cubic-bezier(.22,1,.36,1); }
+  .plot-button .map-label { animation: annotate .55s ease-out; }
+}
+@keyframes lift { from { transform: translateY(12px); opacity: .65; } }
+@keyframes annotate { from { opacity: 0; } to { opacity: 1; } }
 .terrain {
   position: relative; display: block; width: 100%; aspect-ratio: 4000 / 2480;
   --stem: clamp(18px, 4cqi, 34px); --safe: min(45%, 123px);

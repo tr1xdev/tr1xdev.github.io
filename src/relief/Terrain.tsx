@@ -78,7 +78,10 @@ export function HeroMap({ onOpen }: { onOpen: (s: Selection) => void }) {
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
             event.preventDefault()
-            open()
+            // Touch has no hover preview. Resolve a tap directly against the
+            // native samples; keyboard activation opens the announced file.
+            const tapped = event.detail ? nearest(event, report, false) : undefined
+            onOpen({ id, ...(tapped ?? probe) })
           }}
         >
           <span className="sr-only">Inspect {projects[id].name} Git history, {report.commits} commits: </span>

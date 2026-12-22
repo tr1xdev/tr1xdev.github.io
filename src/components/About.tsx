@@ -64,6 +64,9 @@ export function About() {
         <p className="statement">{profile.about}</p>
         <p className="body-copy" id="process">{profile.process}</p>
         <Location />
+        <button type="button" className="text-link print-profile js-only" onClick={() => window.print()}>
+          Print or save as PDF <Icon name="download" size={16} />
+        </button>
       </div>
       <div id="stack">
         <h3 className="sr-only">Stack</h3>

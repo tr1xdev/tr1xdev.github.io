@@ -33,7 +33,7 @@ try {
   // Retain the actual wordmark and map rather than drawing a second imitation.
   await page.addStyleTag({ content: `
     html { scrollbar-gutter: auto; }
-    .masthead, .hero-copy > div, .availability, .section, footer, .plot-caption, .map-pin { display:none; }
+    .masthead, .hero-copy > div, .availability, .section, footer, .plot-caption, .map-label, .map-pin { display:none; }
     .hero { width: 1080px; height: 630px; padding: 0; gap: 0; }
     #wordmark { font-size: 125px; margin-top: 0; }
     .role { font-size: 28px; }

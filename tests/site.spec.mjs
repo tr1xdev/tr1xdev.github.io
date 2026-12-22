@@ -223,3 +223,52 @@ test('touch layouts keep the chart, evidence and clipboard fallback reachable', 
   await page.locator('.evidence').first().scrollIntoViewIfNeeded()
   await expect(page.getByRole('button', { name: 'Close map' })).toBeInViewport()
 })
+
+test('the portfolio tells the same export story as the native report', async ({ page }) => {
+  await page.goto('/#relief')
+  const story = page.locator('#relief')
+  await expect(story.getByRole('heading', { name: 'Source Relief' })).toBeInViewport()
+  await expect(story).toContainText('Of the 26 commits that touched either file, 15 changed both')
+  const example = await story.getByRole('link', { name: 'See a shared change' }).getAttribute('href')
+  await story.getByRole('button', { name: 'Inspect this pair' }).click()
+  await expect(page).toHaveURL(/#map\/floe\/11\/review$/)
+  await expect(page.locator('.file-select span')).toContainText('export/render.rs')
+  await expect(page.locator('.related-file').first()).toContainText('export/tests.rs')
+  await expect(page.locator('.related-file b').first()).toHaveText('15 / 26')
+  await expect(page.locator('.evidence').first()).toHaveAttribute('href', example)
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/#relief$/)
+  await expect(story.getByRole('button', { name: 'Inspect this pair' })).toBeFocused()
+})
+
+test('a tap on the poster opens that point, not a stale mouse preview', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })
+  try {
+    await page.goto('/')
+    const plot = page.locator('.plot-button')
+    const frame = await plot.boundingBox()
+    // The first row's nineteenth sample is on the right-hand summit.
+    await plot.tap({ position: { x: frame.width * 2198 / 4000, y: frame.height * 244 / 2480 } })
+    await expect(page).toHaveURL(/#map\/floe\/1\/19$/)
+    await expect(page.getByRole('slider')).toHaveValue('18')
+    await page.getByRole('button', { name: 'Close map' }).tap()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  } finally {
+    await page.close()
+  }
+})
+
+test('mobile navigation, evidence and SVG survive without JavaScript', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 640 } })
+  try {
+    await page.goto('/')
+    await page.getByRole('navigation').getByText('Source Relief').click()
+    await expect(page).toHaveURL(/#relief$/)
+    await expect(page.locator('#relief h3')).toBeInViewport()
+    await expect(page.locator('#relief .overlap')).toContainText('15 changed both')
+    await expect(page.locator('.plot-static')).toHaveAttribute('href', /floe-.*\.svg$/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  } finally {
+    await page.close()
+  }
+})

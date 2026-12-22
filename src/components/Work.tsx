@@ -2,6 +2,7 @@ import { otherWork, profile, projects, projectIds, repoUrl } from '../data/profi
 import type { ProjectId } from '../data/profile'
 import { sourceFile } from '../relief/maps'
 import type { Selection } from '../relief/maps'
+import { ReliefCase } from './ReliefCase'
 import { Icon } from './Icons'
 
 type OnOpen = (s: Selection) => void
@@ -11,7 +12,7 @@ function Project({ id, onOpen }: { id: ProjectId; onOpen: OnOpen }) {
   const url = repoUrl(project.slug)
   return (
     <article className="case" aria-labelledby={`${id}-name`}>
-      <a className={`case-preview preview-${id}`} href={url} target="_blank" rel="noreferrer">
+      <a className={`case-preview preview-${id}`} href={project.preview} target="_blank" rel="noreferrer" aria-label={`Open ${project.name} screenshot at full size`}>
         <img src={project.preview} width={project.width} height={project.height} alt={project.alt} decoding="async" loading="lazy" />
       </a>
       <div className="case-body">
@@ -22,7 +23,7 @@ function Project({ id, onOpen }: { id: ProjectId; onOpen: OnOpen }) {
         <p className="case-copy">{project.summary}</p>
         <ul className="tags" aria-label="Technology stack">{project.stack.map((s) => <li key={s}>{s}</li>)}</ul>
         <details className="decision">
-          <summary>Implementation note <Icon name="plus" size={16} /></summary>
+          <summary>{project.question} <Icon name="plus" size={16} /></summary>
           <p>{project.decision}</p>
           <a href={sourceFile(id, project.sample)} className="text-link" target="_blank" rel="noreferrer">
             {project.sampleLabel} <Icon name="upRight" size={15} />
@@ -50,6 +51,7 @@ export function Work({ onOpen }: { onOpen: OnOpen }) {
       <div className="case-grid">
         {projectIds.map((id) => <Project key={id} id={id} onOpen={onOpen} />)}
       </div>
+      <ReliefCase onOpen={onOpen} />
       <ul className="more-work" aria-label="Tools and libraries">
         {otherWork.map((item) => (
           <li key={item.url}>
