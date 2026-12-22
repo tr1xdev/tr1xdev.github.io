@@ -1,5 +1,6 @@
 // One stroke vocabulary for controls, with text labels on the controls themselves.
 const paths = {
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   upRight: 'M5 19 19 5M6 5h13v13',
   right: 'M3 12h18m-8-8 8 8-8 8',
   left: 'M21 12H3m8-8-8 8 8 8',
