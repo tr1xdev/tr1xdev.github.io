@@ -1,165 +1,118 @@
-/*
- * Element defaults and page-wide behaviour, in Tailwind's base layer so utilities always win.
- * Preflight is not loaded; this is the whole reset.
- */
 @layer base {
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-
   html {
-    -webkit-text-size-adjust: 100%;
-    scroll-padding-top: calc(var(--topbar) + 16px);
-    background: var(--color-bg);
-  }
-  html.is-locked {
-    overflow: hidden;
-  }
-
-  body {
-    margin: 0;
-    padding-bottom: var(--bar);
-    background: var(--color-bg);
+    background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 16px;
-    line-height: 1.55;
+    scroll-padding-top: calc(var(--nav) + 18px);
+    scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
-    overflow-x: clip;
   }
-
-  h1,
-  h2,
-  h3,
-  p,
-  figure,
-  dl,
-  dd,
-  ol,
-  ul {
-    margin: 0;
+  html:has(dialog[open]) { overflow: hidden; }
+  body { min-width: 0; }
+  button, summary { cursor: pointer; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary > svg { transition: transform .18s ease; }
+  details[open] summary > svg { transform: rotate(45deg); }
+  button:disabled { cursor: progress; color: var(--color-muted); }
+  button, a, summary { touch-action: manipulation; transition: color .18s, border-color .18s, background-color .18s; }
+  a:hover, summary:hover, button:hover { color: var(--color-hot); }
+  svg { flex-shrink: 0; }
+  :focus-visible { outline: 2px solid var(--color-hot); outline-offset: 4px; }
+  ::selection { background: var(--color-accent); color: var(--color-paper); }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
   }
-  ol,
-  ul {
-    padding: 0;
-    list-style: none;
-  }
-  a {
-    color: inherit;
-    text-decoration: none;
-  }
-  button {
-    font: inherit;
-    color: inherit;
-  }
-  em {
-    font-style: normal;
-    color: var(--color-ink);
-  }
-
-  ::selection {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
-    border-radius: 4px;
-  }
-
-  kbd {
-    display: inline-block;
-    padding: 2px 6px;
-    border: 1px solid var(--color-line-2);
-    border-bottom-width: 2px;
-    border-radius: 5px;
-    font-family: var(--font-mono);
-    font-size: 0.85em;
-    line-height: 1.3;
-    color: var(--color-ink-2);
-  }
-
-  /* ── reveal on scroll (only when JS has opted in) ── */
-  [data-reveal] {
-    transition:
-      opacity 0.8s var(--ease-smooth),
-      transform 0.8s var(--ease-smooth);
-  }
-  .can-reveal [data-reveal]:not(.is-in) {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.001ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.001ms !important;
-      scroll-behavior: auto !important;
-    }
-    .can-reveal [data-reveal]:not(.is-in) {
-      transform: none;
-    }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
   }
 }
 
-/*
- * Scramble text: the real text keeps its place and the glyphs are painted on top while it decodes.
- * Unlayered on purpose, so the transparent fill beats colour utilities such as the hero's outlined
- * "dev", exactly as the old, more specific selector did.
- */
-.scramble[data-live] {
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke-color: transparent;
+.wrap { width: min(100% - 2 * var(--gutter), 1280px); margin-inline: auto; }
+.skip {
+  position: fixed; top: 12px; left: 12px; z-index: 100;
+  padding: 10px 16px; color: var(--color-paper); background: var(--color-accent);
+  border-radius: 6px; transform: translateY(-180%);
 }
-.scramble[data-live]::after {
-  content: attr(data-live);
-  content: attr(data-live) / '';
-  position: absolute;
-  inset: 0;
-  -webkit-text-fill-color: currentColor;
-  -webkit-text-stroke-color: var(--scramble-stroke, transparent);
+.skip:focus { transform: none; }
+.text-link, .micro-link, .icon-button, .button {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.text-link { gap: 7px; min-height: 36px; font-size: 14px; font-weight: 500; letter-spacing: -.015em; }
+.micro-link { gap: 6px; min-height: 30px; font: 12px var(--font-mono); color: var(--color-body); }
+.micro-link:hover, .text-link:hover { color: var(--color-hot); }
+.icon-button {
+  width: 40px; height: 40px; border-radius: 7px;
+  border: 1px solid var(--color-rule); color: var(--color-ink);
+}
+.icon-button:hover { border-color: var(--color-accent); color: var(--color-hot); }
+.button {
+  min-height: 50px; gap: 18px; padding: 0 22px; border-radius: 8px;
+  font-weight: 550; font-size: 15px; letter-spacing: -.015em;
+}
+.primary { background: var(--color-accent); color: #160d08; }
+.primary:hover { background: var(--color-hot); color: #150c08; }
+.secondary { border: 1px solid var(--color-rule); }
+.secondary:hover { color: var(--color-ink); background: var(--color-panel); border-color: var(--color-muted); }
+
+/* The header remains present while scrolling, but never covers a fragment target. */
+.masthead { position: sticky; top: 0; z-index: 5; background: var(--color-paper); }
+.nav-inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--nav); border-bottom: 1px solid var(--color-line); }
+.brand { display: inline-flex; align-items: center; justify-self: start; gap: 10px; font-size: 20px; font-weight: 640; letter-spacing: -.055em; }
+.brand svg { width: 32px; }
+.nav-links, .nav-tools, .nav-external, .key-hint { display: flex; align-items: center; }
+.nav-links { grid-row: 1; grid-column: 2; gap: clamp(24px, 3vw, 44px); color: var(--color-body); }
+.nav-links a, .nav-external { padding-block: 10px; font-size: 15px; font-weight: 500; letter-spacing: -.016em; }
+.nav-external { gap: 7px; }
+.nav-tools { grid-column: 3; justify-content: flex-end; gap: 24px; }
+.key-hint, .palette kbd {
+  border-radius: 6px; border: 1px solid #363738; padding: 6px 9px; gap: 10px;
+  color: var(--color-body); font: 12px var(--font-mono); background: #131415;
+}
+.key-hint:hover, .palette button:hover kbd { color: var(--color-ink); border-color: #6d6c69; }
+.nav-toggle, .menu-commands { display: none; }
+@media (width <= 860px) { .key-hint { display: none; } }
+@media (width <= 720px) {
+  .nav-inner { display: flex; justify-content: space-between; }
+  .brand { font-size: 18px; gap: 8px; }
+  .brand svg { width: 27px; }
+  .nav-toggle { display: inline-flex; margin-right: -8px; border: 0; }
+  .nav-tools { gap: 15px; }
+  .nav-external { font-size: 14px; }
+  .nav-links {
+    display: none; position: absolute; left: 0; top: 100%; width: 100%; max-height: calc(100dvh - var(--nav));
+    overflow-y: auto; padding: 12px var(--gutter) 28px; color: var(--color-ink);
+    background: var(--color-paper); border-bottom: 1px solid var(--color-rule); box-shadow: 0 35px 50px #0008;
+  }
+  .nav-links.is-open { display: grid; gap: 0; }
+  .nav-links a { font-size: 24px; padding: 14px 0; border-bottom: 1px solid var(--color-line); }
+  .menu-commands { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; color: var(--color-body); }
 }
 
-/* Language bars: flat colour with a dot screen on top, so they read as dithered too. */
-.lang-bar {
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  border-radius: 2px;
-  overflow: hidden;
+/* Both overlays use the platform dialog for inertness, focus and Escape. */
+dialog {
+  position: fixed; inset: 0; max-height: calc(100dvh - 36px); max-width: calc(100vw - 32px); margin: auto; padding: 0;
+  background: var(--color-panel); color: var(--color-ink); border: 1px solid #3a3b3b; border-radius: 16px;
+  box-shadow: 0 32px 96px #0008; overscroll-behavior: contain;
 }
-.lang-bar span {
-  position: relative;
-  min-width: 3px;
+dialog::backdrop { background: #040505cc; }
+dialog[open] { animation: enter .16s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(5px); } }
+.palette { width: 540px; margin-top: 12dvh; max-height: 78dvh; }
+.palette-input { display: flex; align-items: center; gap: 13px; height: 68px; padding: 0 17px; border-bottom: 1px solid var(--color-line); }
+.palette-input input { min-width: 0; flex: 1; padding: 8px 0; outline: none; }
+.palette-input:focus-within svg { color: var(--color-hot); }
+.palette ul { max-height: min(420px, 78dvh - 74px); overflow-y: auto; padding: 7px; }
+.palette li {
+  display: grid; grid-template-columns: 78px 1fr; align-items: center; min-height: 44px;
+  padding: 6px 14px; border-radius: 7px; cursor: pointer; font-size: 15px;
 }
-.lang-bar span::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(rgba(10, 10, 11, 0.5) 0.8px, transparent 1.1px) 0 0 / 3px 3px;
-}
-.lang-bar.is-empty {
-  background: radial-gradient(var(--color-line-2) 0.8px, transparent 1.1px) 0 0 / 4px 4px;
-}
-.lang-bar-lg {
-  height: 16px;
-  border-radius: 3px;
-}
-/* Layered so a canvas can be sized and placed with utilities. */
-@layer components {
-  .dither-canvas {
-    display: block;
-    width: 100%;
-    height: auto;
-    image-rendering: crisp-edges;
-    image-rendering: pixelated;
-  }
+.palette li[aria-selected='true'] { background: #292624; box-shadow: inset 2px 0 var(--color-accent); }
+.palette li span { color: var(--color-muted); font: 12px var(--font-mono); }
+.palette li[aria-selected='true'] span { color: var(--color-hot); }
+.toast:not(:empty) {
+  position: fixed; z-index: 8; bottom: 28px; left: 50%; transform: translateX(-50%); width: max-content;
+  max-width: 90%; border-radius: 8px; padding: 12px 20px; background: var(--color-ink); color: var(--color-paper);
+  box-shadow: 0 6px 35px #0006; font-weight: 550; font-size: 14px;
 }
