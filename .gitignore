@@ -4,3 +4,8 @@ dist
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# CMake builds and local test output
+/build/
+/test-results/
+/playwright-report/
