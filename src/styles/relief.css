@@ -1,85 +1,66 @@
-/* The plot has no canvas or perpetual animation. The full illustration is a
- * native SVG and the transparent strokes above it are the selectable files. */
-.hero-map { position: relative; min-width: 0; align-self: center; }
-.plot-field { position: relative; }
-.plot-field::before, .inspect-view .terrain::before {
-  content: ''; position: absolute; inset: -6% -4%; pointer-events: none;
-  background: radial-gradient(circle, #62605c 0.7px, transparent 1px) 0 0 / 18px 18px;
-  opacity: .6; mask-image: radial-gradient(ellipse closest-side, #000 55%, transparent 120%);
+/* A static cut-paper model. The only moving parts are the probe and label. */
+.hero-map { min-width: 0; position: relative; container-type: inline-size; }
+.plot-field { position: relative; isolation: isolate; }
+.plot-field::before {
+  content: ''; position: absolute; inset: -4% 0; z-index: -1;
+  background: radial-gradient(#b7a69055 .7px, transparent 1px) center / 21px 21px;
+  mask-image: radial-gradient(ellipse, black 23%, transparent 76%);
 }
-.plot-button { position: relative; display: block; width: 100%; cursor: zoom-in; color: var(--color-ink); }
-.terrain { position: relative; display: block; aspect-ratio: 4000 / 2440; width: 100%; }
-.terrain img, .terrain-traces { position: absolute; inset: 0; width: 100%; height: 100%; }
-.terrain img { pointer-events: none; }
-.terrain-target { stroke: transparent; stroke-width: 58; pointer-events: stroke; }
-.terrain-current { stroke: #fff3d4; stroke-width: 9; stroke-linecap: round; opacity: 0; transition: opacity .2s; pointer-events: none; }
-.terrain-traces:has(.terrain-target:hover) .terrain-current { opacity: .9; }
-.is-inspecting .terrain-target { cursor: crosshair; }
-.is-inspecting .terrain-current { opacity: 1; stroke-width: 13; }
-.is-inspecting img { opacity: .55; }
-.register { position: absolute; width: 12px; height: 12px; pointer-events: none; }
-.register::before, .register::after { content: ''; position: absolute; background: #696968; }
-.register::before { width: 100%; height: 1px; top: 50%; }
-.register::after { height: 100%; width: 1px; left: 50%; }
-.top-left { top: 0; left: 0; }
-.top-right { top: 0; right: 0; }
-.bottom-left { bottom: 0; left: 0; }
-.bottom-right { bottom: 0; right: 0; }
+.plot-button { display: block; width: 100%; cursor: zoom-in; }
+.terrain {
+  position: relative; display: block; width: 100%; aspect-ratio: 4000 / 2480;
+  --stem: clamp(18px, 4cqi, 34px); --safe: min(45%, 123px);
+}
+.terrain img, .terrain-traces {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none;
+}
+.terrain-traces { filter: drop-shadow(0 1px 2px #120804); }
+.terrain-traces polyline { stroke: #fff8dc; stroke-width: 11; stroke-linejoin: round; }
+.terrain-traces circle { fill: #fff9ec; stroke: #4b2415; stroke-width: 6; }
+.is-inspecting { cursor: crosshair; }
+.is-inspecting img { opacity: .8; }
 .map-pin {
-  position: absolute; width: 9px; height: 9px; border-radius: 50%;
-  transform: translate(-50%, -50%); background: #fff4dc; box-shadow: 0 0 0 3px #391b0e, 0 0 0 4px #f8a16e;
-  pointer-events: none;
+  position: absolute; left: var(--x); top: var(--y); width: 10px; height: 10px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: #fff6df; pointer-events: none;
+  box-shadow: 0 0 0 3px #2b1c15, 0 0 0 4px #ffb172, 0 0 0 9px #ffbc7633;
 }
+.map-pin::before {
+  content: ''; position: absolute; width: 1px; height: var(--stem); bottom: calc(100% + 3px); left: 50%;
+  background: #ffdbad; box-shadow: 0 0 2px #1c0f08;
+}
+.is-inspecting .map-pin::before { display: none; }
 .map-label {
-  position: absolute; display: flex; align-items: center; gap: 9px; white-space: nowrap;
-  bottom: 34px; padding: 5px 0; font: 12px/1.4 var(--font-mono); color: var(--color-body);
-  text-shadow: 0 1px 4px var(--color-paper); border-bottom: 1px solid #b99072;
+  position: absolute; left: clamp(var(--safe), var(--x), 100% - var(--safe)); top: calc(var(--y) - var(--stem) - 7px);
+  transform: translate(-50%, -100%); display: flex; align-items: center; gap: 11px; max-width: min(90%, 246px);
+  padding: 7px 11px; border-radius: 6px; border: 1px solid #5a493d; white-space: nowrap; pointer-events: none;
+  color: var(--color-body); background: #1b1918f5; box-shadow: 0 5px 15px #0d090638;
+  font: 12px/1.45 var(--font-mono); letter-spacing: -.02em;
 }
-.map-label b { color: var(--color-ink); max-width: 14ch; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-.map-label::after { content: ''; position: absolute; bottom: -1px; width: 36px; height: 1px; background: #b99072; }
-.label-left .map-label { right: 34px; }
-.label-left .map-label::after { left: 100%; transform-origin: left; transform: rotate(45deg); }
-.label-right .map-label { left: 34px; }
-.label-right .map-label::after { right: 100%; transform-origin: right; transform: rotate(-45deg); }
-.plot-caption {
-  display: flex; align-items: center; gap: clamp(12px, 1.5vw, 22px); padding-top: 16px;
-  font: var(--small)/1.45 var(--font-mono); letter-spacing: -.025em;
+.map-label b { overflow: hidden; text-overflow: ellipsis; color: #fff3e0; font-weight: 550; }
+.map-label span { border-left: 1px solid #605042; padding-left: 11px; color: #ffba86; }
+.plot-caption, .repo-switch, .plot-action, .plot-static { display: flex; align-items: center; }
+.plot-caption { gap: 16px; margin: 12px 2% 0; font-size: 14px; font-weight: 500; }
+.repo-switch { padding: 3px; gap: 2px; border: 1px solid var(--color-line); border-radius: 10px; background: #ffffff03; }
+.repo-switch button { min-height: 35px; padding-inline: 14px; border-radius: 6px; color: var(--color-muted); }
+.repo-switch button:hover { color: var(--color-ink); }
+.repo-switch button[aria-pressed='true'] { color: #fff8ec; background: #323130; box-shadow: inset 0 1px 0 #ffffff14; }
+.plot-name { color: var(--color-muted); font: 12px/1.4 var(--font-mono); }
+.plot-action, .plot-static { gap: 10px; margin-left: auto; min-height: 44px; color: var(--color-ink); }
+.plot-action:hover, .plot-action svg, .plot-static svg { color: var(--color-hot); }
+.plot-static { display: none; }
+@container (width < 510px) {
+  .plot-caption { font-size: 13px; gap: 10px; margin-inline: 0; }
+  .plot-action { gap: 6px; }
+  .repo-switch button { padding-inline: 10px; }
+  .plot-name { font-size: 11px; }
+  .map-label { padding: 5px 8px; font-size: 11px; }
+  .map-pin { width: 8px; height: 8px; }
 }
-.plot-name, .plot-action { display: inline-flex; align-items: center; gap: 9px; }
-.plot-name { color: var(--color-body); }
-.plot-name svg, .plot-action svg { color: var(--color-hot); }
-.plot-name span { color: #858786; }
-.plot-action { margin-left: auto; min-height: 40px; }
-.map-switch { border: 1px solid var(--color-rule); border-radius: 50%; width: 36px; height: 36px; flex: none; display: grid; place-items: center; }
-.map-switch:hover { border-color: var(--color-hot); }
-/* Minimal framing keeps the hero legible at intermediate widths and high zoom. */
-@media (width <= 1100px) {
-  .plot-caption { font-size: 12px; }
-  .map-label { font-size: 11px; }
-  .map-label b { max-width: 11ch; }
+@container (width < 380px) {
+  .plot-name { position: absolute; bottom: 60px; right: 1%; }
+  .map-label { font-size: 10.5px; gap: 7px; }
+  .map-label span { padding-left: 7px; }
 }
-@media (781px <= width <= 940px), (width <= 480px) {
-  .plot-caption { font-size: 11px; gap: 9px; letter-spacing: -.04em; }
-  .plot-name, .plot-action { gap: 5px; }
-  .map-switch { width: 34px; height: 34px; }
-  .map-label { bottom: 22px; font-size: 10.5px; gap: 6px; }
-  .map-label b { max-width: 9ch; }
-  .map-label::after { width: 20px; }
-  .label-left .map-label { right: 22px; }
-  .label-right .map-label { left: 22px; }
-  .map-pin { width: 7px; height: 7px; }
-}
-@media (width <= 780px) {
-  .hero-map { margin-top: 9px; }
-  .plot-caption { padding-top: 12px; }
-}
-@media (width <= 420px) {
-  .plot-name svg, .plot-action svg { display: none; }
-  .plot-action { color: var(--color-hot); }
-  .map-label b { max-width: 8ch; }
-}
-@media (width <= 360px) { .map-label span { display: none; } }
-
 /* The inspector stays usable with a keyboard even when two curves overlap. */
 .inspector { width: 1080px; --inset: clamp(20px, 2.4vw, 32px); }
 .inspector-top, .inspect-footer { display: flex; align-items: center; justify-content: space-between; padding: 16px var(--inset); gap: 12px; }

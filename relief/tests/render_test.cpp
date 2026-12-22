@@ -1,4 +1,5 @@
 #include "relief/render.hpp"
+#include "../src/surface.hpp"
 
 #ifdef NDEBUG
 #undef NDEBUG
@@ -30,7 +31,7 @@ void invalid(const relief::History& history) {
 }
 
 void small_map() {
-    relief::History h{1, 0, 0, 1, {{1, tip}}, {{"ui/été\t\"<>\\\n.rs", 1, {1}, {}}}};
+    relief::History h{1, 0, 0, 1, {{1, tip}}, {{"ui/été\t\"<>\\\n.rs", 1, {1}, {}, 1, {}, {tip}}}};
     const auto first = render(h);
     const auto& [svg, json] = first;
     assert(first == render(h));
@@ -39,6 +40,12 @@ void small_map() {
     assert(svg.find("<script") == std::string::npos);
     assert(json.find("\"bins\":[1]") != std::string::npos);
     assert(json.find("\"related\":[]") != std::string::npos);
+    assert(json.find("\"examples\":[\"" + tip + "\"]") != std::string::npos);
+    assert(json.find("\"points\":[[2000,160]]") != std::string::npos);
+    assert(svg.find("data-revision=\"" + tip + "\"") != std::string::npos);
+    h.files[0].examples.clear();
+    invalid(h);
+    h.files[0].examples.push_back(tip);
     h.files[0].bins.clear();
     invalid(h);
     h.files[0].bins.push_back(1);
@@ -49,54 +56,67 @@ void small_map() {
     invalid({});
 }
 
-void peak_alignment() {
-    // One file gives a depth of 1/2. With three bins and four padding
-    // columns the knots are 510 units apart, starting at x = 460.
-    relief::History h;
-    h.windows.resize(3, {1, tip});
-    auto& file = h.files.emplace_back();
-    file.bins = {1, 0, 1};
-    assert(render(h).second.find("\"peak\":[1480,") != std::string::npos);
-    file.bins = {0, 0, 1};
-    assert(render(h).second.find("\"peak\":[2500,") != std::string::npos);
+// Walk the actual compact SVG instructions. Each component must be closed
+// (even without the final z) and no segment may run outside the viewBox.
+int validate(const std::string& path) {
+    std::istringstream stream(path);
+    char command;
+    int components = 0;
+    while (stream >> command) {
+        relief::Point p{};
+        assert(command == 'M' && stream >> p.x >> p.y >> command && command == 'l');
+        const auto start = p;
+        int x, y;
+        while (stream >> x >> y) {
+            p.x += x;
+            p.y += y;
+            assert(p.x > 0 && p.x < relief::width && p.y > 0 && p.y < relief::height);
+        }
+        stream.clear();
+        assert(stream >> command && command == 'z');
+        assert(p == start);
+        ++components;
+    }
+    return components;
 }
 
 void geometry() {
-    // Place impulses at all four extremes and a very large one in the middle.
-    // Scaling must keep every control point inside the SVG, even on sparse data.
+    // Four separate islands, a saddle and a central trough. Scaling a whole
+    // repository's counts by one factor must not change its cut geometry.
     relief::History h;
     h.windows.resize(24, {1, tip});
-    for (int i = 0; i < 16; ++i) {
-        auto& file = h.files.emplace_back();
-        file.bins.resize(h.windows.size());
-        file.bins.front() = file.bins.back() = 1;
-        file.bins[12] = std::numeric_limits<std::uint32_t>::max();
-    }
-    const auto [svg, json] = render(h);
-    std::size_t next = 0;
-    int count = 0;
-    while ((next = svg.find("<path d=\"", next)) != std::string::npos) {
-        next += 9;
-        const auto end = svg.find('"', next);
-        std::string path = svg.substr(next, end - next);
-        if (count >= 10 && count <= 85 && count % 5 == 0) assert(json.find(path) != std::string::npos);
-        for (auto& ch : path) if (ch == 'M' || ch == 'C' || ch == 'S') ch = ' ';
-        std::istringstream points(path);
-        int x, y, last_x = 0, pairs = 0;
-        while (points >> x >> y) {
-            assert(x > last_x && x < 4000 && y > 0 && y < 2440);
-            last_x = x;
-            ++pairs;
+    h.files.resize(16);
+    for (auto& f : h.files) f.bins.resize(24);
+    invalid(h);
+    for (auto row : {0, 15}) for (auto col : {0, 23}) h.files[row].bins[col] = 1;
+    const auto map = relief::build_surface(h);
+    assert(map.contours.size() == relief::levels);
+    for (const auto& layer : map.contours) assert(validate(layer) == 4);
+    assert(map.points.size() == h.files.size());
+    for (std::size_t i = 0; i < h.files.size(); ++i) {
+        assert(map.points[i].size() == h.windows.size());
+        int last_x = 0;
+        for (auto p : map.points[i]) {
+            assert(p.x > last_x && p.x < relief::width && p.y > 0 && p.y < relief::height);
+            last_x = p.x;
         }
-        assert(points.eof() && pairs == 56);  // M, C and 26 S segments.
-        ++count;
     }
-    assert(count == 96);
+    assert(map.points.front().back().y == 160);
+    for (auto& f : h.files) for (auto& b : f.bins) b *= 8;
+    assert(relief::build_surface(h).contours == map.contours);
+
+    for (int r = 3; r < 13; ++r) for (int c = 6; c < 18; ++c) {
+        if ((r == 3 || r == 12 || c == 6 || c == 17) && (c + r) % 2) {
+            h.files[r].bins[c] = std::numeric_limits<std::uint32_t>::max();
+        }
+    }
+    auto complex = relief::build_surface(h);
+    for (const auto& layer : complex.contours) assert(validate(layer) > 0);
+    assert(validate(complex.contours[1]) > 1);  // The inner ring survived.
 }
 }  // namespace
 
 int main() {
     small_map();
-    peak_alignment();
     geometry();
 }

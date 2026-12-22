@@ -131,7 +131,7 @@ int main(int argc, char* argv[]) {
         const auto history = relief::analyze(tree, log);
         publish(history, fs::path{argv[1]}.string(), argv[4]);
         std::cout << history.commits << " non-merge commits, " << history.tracked << " tracked paths, "
-                  << history.files.size() << " ridges.\n";
+                  << history.files.size() << " mapped files.\n";
     } catch (const std::exception& error) {
         std::cerr << "relief: " << error.what() << '\n';
         return 1;

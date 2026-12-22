@@ -7,20 +7,26 @@
 
 namespace relief {
 
-// Four drawing units per logical pixel keep the paths integer-only without
-// quantizing subtle differences between neighboring lines to whole pixels.
 inline constexpr int width = 4000;
-inline constexpr int height = 2440;
-inline constexpr int steps = 5;   // Curves per file interval.
-inline constexpr int border = 2;  // Blank rows and columns around the data.
+inline constexpr int height = 2480;
+inline constexpr int levels = 40;
+inline constexpr int margin = 3;
 
-struct Curve {
-    std::string path;
-    int peak_x{};
-    int peak_y{};
+struct Point {
+    int x, y;
+    bool operator==(const Point&) const = default;
 };
 
-// Back to front. The first row of data lies two file intervals from the edge.
-[[nodiscard]] std::vector<Curve> project(const History& history);
+struct Surface {
+    // One compound, even-odd SVG path for each cut through the terrain, from
+    // the lowest contour up. Points are indexed by raw file rank and window.
+    std::vector<std::string> contours;
+    std::vector<std::vector<Point>> points;
+    double step{};
+};
+
+// A common oblique projection for the graticule, elevation cuts and probes.
+[[nodiscard]] Point project(double time, double rank, double altitude = 0);
+[[nodiscard]] Surface build_surface(const History& history);
 
 }  // namespace relief

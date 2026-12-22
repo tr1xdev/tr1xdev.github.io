@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { Icon } from '../components/Icons'
 import { Modal } from '../components/Modal'
 import { projects, projectIds, repoUrl, reliefSource } from '../data/profile'
-import { maps, sourceFile } from './maps'
+import { maps, peak, sourceFile } from './maps'
 import type { Report, Selection } from './maps'
 import { Terrain } from './Terrain'
 
@@ -10,11 +9,11 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 
 /** Unlike the interpolated landscape, this chart is literal. One keyboard
  * slider covers all windows, so Tab doesn't need to traverse 24 tiny bars. */
-function Timeline({ report, rank, url }: { report: Report; rank: number; url: string }) {
+function Timeline({ report, rank, url, active, setActive }: { report: Report; rank: number; url: string; active: number; setActive: (bin: number) => void }) {
   const { bins } = report.files[rank]
   const highest = Math.max(...bins)
-  const [active, setActive] = useState(() => bins.indexOf(highest))
-  const { size, end } = report.windows[active]
+  const { size } = report.windows[active]
+  const end = report.files[rank].examples[active]
   const start = report.windows.slice(0, active).reduce((n, w) => n + w.size, 0) + 1
   const label = `Commits ${start} to ${start + size - 1}: ${bins[active]} of ${size} touch this file`
   return (
@@ -32,16 +31,16 @@ function Timeline({ report, rank, url }: { report: Report; rank: number; url: st
         <input type="range" aria-label="Commit window" aria-valuetext={label} value={active} min={0} max={bins.length - 1}
           onChange={(event) => setActive(event.currentTarget.valueAsNumber)} />
       </div>
-      <a className="micro-link" href={`${url}/commit/${end}`} target="_blank" rel="noreferrer">
-        Last commit in window · {end.slice(0, 7)} <Icon name="upRight" size={13} />
-      </a>
+      {end && <a className="micro-link" href={`${url}/commit/${end}`} target="_blank" rel="noreferrer">
+        View change · {end.slice(0, 7)} <Icon name="upRight" size={13} />
+      </a>}
     </div>
   )
 }
 
 type Props = { selection: Selection; onSelect: (selection: Selection) => void; onDismiss: () => void }
 
-export function Inspector({ selection: { id, rank }, onSelect, onDismiss }: Props) {
+export function Inspector({ selection: { id, rank, bin }, onSelect, onDismiss }: Props) {
   const report = maps[id]
   const project = projects[id]
   const item = report.files[rank]
@@ -62,11 +61,11 @@ export function Inspector({ selection: { id, rank }, onSelect, onDismiss }: Prop
             ))}
             <a className="save-map" download={`${id}-relief.svg`} href={report.image} aria-label="Download SVG map"><Icon name="download" /> SVG</a>
           </div>
-          <Terrain id={id} rank={rank} inspect onTrace={select} />
+          <Terrain id={id} rank={rank} bin={bin} inspect onProbe={(probe) => onSelect({ id, ...probe })} />
           <div className="inspect-range">
             <span>{date.format(report.earliest * 1000)}</span><Icon name="right" size={16} /><span>{date.format(report.latest * 1000)}</span>
           </div>
-          <p className="map-method">Time runs left to right in groups of commits. Each file has a ridge. Taller peaks mean more commits touched it. The surface is smoothed; the counts are exact.</p>
+          <p className="map-method">Commit groups run left to right. File rank runs back to front. Higher contours mean more changes nearby. The white line connects samples for one file.</p>
         </div>
         <div className="inspect-data">
           <div className="rank-row">
@@ -82,7 +81,7 @@ export function Inspector({ selection: { id, rank }, onSelect, onDismiss }: Prop
           </div>
           <div className="file-count" aria-live="polite"><strong>{item.touches}</strong> / {report.commits} commits</div>
           <a href={sourceFile(id, item.path)} className="micro-link" target="_blank" rel="noreferrer">Open file at {report.revision.slice(0, 7)} <Icon name="upRight" size={13} /></a>
-          <Timeline key={`${id}-${rank}`} report={report} rank={rank} url={url} />
+          <Timeline key={`${id}-${rank}`} report={report} rank={rank} url={url} active={bin ?? peak(item)} setActive={(bin) => onSelect({ id, rank, bin })} />
           <h3 className="related-title">Changed together <span>Shared commits</span></h3>
           <ul>
             {item.related.map((other) => (
