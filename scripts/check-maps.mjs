@@ -31,7 +31,13 @@ for (const prefix of prefixes) {
     assert.match(f.curve, /^M[0-9 CS]+$/)
     assert.ok(svg.includes(`d="${f.curve}"`), `${f.path} curve is missing from ${prefix}.svg`)
     assert.ok(f.peak[0] > 0 && f.peak[0] < map.width && f.peak[1] > 0 && f.peak[1] < map.height)
-    assert.ok(f.curve.includes(f.peak.join(' ')))
+    // M gives the start, C has two handles, then each S has one handle.
+    // Skip both padded columns; never count an off-curve handle as a knot.
+    const points = f.curve.match(/\d+ \d+/g)
+    const knots = points.filter((_, i) => i === 0 || (i >= 3 && i % 2 === 1))
+    assert.equal(knots.length, f.bins.length + 4)
+    const firstMax = f.bins.indexOf(Math.max(...f.bins))
+    assert.equal(knots[firstMax + 2], f.peak.join(' '), `${f.path}: marker differs from inspector`)
     let limit = f.touches
     for (const pair of f.related) {
       assert.notEqual(pair.path, f.path)

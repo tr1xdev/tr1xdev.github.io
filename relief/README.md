@@ -37,7 +37,7 @@ build/relief/bin/relief "$TIP" tree.nul log.nul build/example
 4. **Bin.** For `N` commits, split traversal order into `B = min(N, 24)` windows. Zero-based commit `i` belongs to `floor(i * B / N)`. Windows differ in size by at most one commit. Each file's `bins` sum to `touches`. Each window's `end` is a real commit ID, not a promise that the window is a contiguous first-parent range.
 5. **Draw.** Horizontal position follows those windows. File rank runs back to front. Smooth the count field with a separable binomial kernel, blend back one fifth of the original signal and trace cubic B-splines as SVG Beziers. The intermediate lines are interpolation, not extra files. The back-to-front fill hides occluded segments. Each map is scaled independently. Use the raw bins to compare files, never the apparent height of two mountains.
 
-The JSON `version` is the interchange contract. Each file's `curve` is one exact SVG `d` string from the drawing; `peak` is an on-curve knot, in the shared `width × height` viewBox. That lets the page highlight a complete profile even where another line obscures it. It does not need a second renderer.
+The JSON `version` is the interchange contract. Each file's `curve` is one exact SVG `d` string from the drawing; `peak` marks the first window with the maximum raw touch count, matching the inspector. It is a knot on the smoothed curve, not necessarily its highest screen point. Both use the shared `width × height` viewBox. That lets the page highlight a complete profile even where another line obscures it. It does not need a second renderer.
 
 ## Implementation and tests
 

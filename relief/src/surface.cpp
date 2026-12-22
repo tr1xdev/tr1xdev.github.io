@@ -82,19 +82,23 @@ Row bezier(std::span<const double> samples) {
 // between repositories. The inspector always uses raw integer counts.
 double floor_y(double time, double depth) { return 1448 - 416 * time + 896 * depth; }
 
-Curve trace(std::span<const double> line, double depth, double scale) {
-    Curve curve{"", 0, height};
+Curve trace(std::span<const double> line, double depth, double scale,
+            std::span<const std::uint32_t> bins) {
+    // Match the inspector's first raw maximum. Perspective and smoothing can
+    // put the highest screen point in a window with no changes at all.
+    // Each padded column ends at a knot, three Bezier points apart.
+    const auto peak = std::max_element(bins.begin(), bins.end());
+    const auto anchor = bins.empty() ? line.size() : 3 * (border + static_cast<std::size_t>(peak - bins.begin()));
+    Curve curve;
     for (std::size_t i = 0; i < line.size(); ++i) {
         const auto time = static_cast<double>(i) / static_cast<double>(line.size() - 1);
         const auto x = static_cast<int>(std::lround(80 + 3060 * time + 760 * depth));
         const auto y = static_cast<int>(std::lround(floor_y(time, depth) - scale * line[i]));
-        // Cubic handles are symmetric. SVG 'S' reflects the previous handle, so
-        // only the first segment needs both handles. Save an on-curve anchor for
-        // the callout, not a control point that may lie away from the stroke.
-        if (i % 3 == 0 && y < curve.peak_y) {
+        if (i == anchor) {
             curve.peak_x = x;
             curve.peak_y = y;
         }
+        // SVG 'S' reflects the previous handle, so omit redundant handles.
         if (i > 1 && i % 3 == 1) continue;
         if (i == 0) curve.path += 'M';
         else if (i == 1) curve.path += 'C';
@@ -127,7 +131,14 @@ std::vector<Curve> project(const History& history) {
     }
     std::vector<Curve> curves;
     curves.reserve(lines.size());
-    for (int i = 0; i <= last; ++i) curves.push_back(trace(lines[i], static_cast<double>(i) / last, scale));
+    for (int i = 0; i <= last; ++i) {
+        const int row = i / steps - border;
+        std::span<const std::uint32_t> bins;  // No marker on interpolated or border curves.
+        if (i % steps == 0 && row >= 0 && row < static_cast<int>(history.files.size())) {
+            bins = history.files[row].bins;
+        }
+        curves.push_back(trace(lines[i], static_cast<double>(i) / last, scale, bins));
+    }
     return curves;
 }
 

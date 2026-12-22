@@ -49,6 +49,18 @@ void small_map() {
     invalid({});
 }
 
+void peak_alignment() {
+    // One file gives a depth of 1/2. With three bins and four padding
+    // columns the knots are 510 units apart, starting at x = 460.
+    relief::History h;
+    h.windows.resize(3, {1, tip});
+    auto& file = h.files.emplace_back();
+    file.bins = {1, 0, 1};
+    assert(render(h).second.find("\"peak\":[1480,") != std::string::npos);
+    file.bins = {0, 0, 1};
+    assert(render(h).second.find("\"peak\":[2500,") != std::string::npos);
+}
+
 void geometry() {
     // Place impulses at all four extremes and a very large one in the middle.
     // Scaling must keep every control point inside the SVG, even on sparse data.
@@ -85,5 +97,6 @@ void geometry() {
 
 int main() {
     small_map();
+    peak_alignment();
     geometry();
 }
