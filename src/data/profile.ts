@@ -84,4 +84,11 @@ export const otherWork = [
     url: repoUrl('tr1xdev/Reactive'),
     icon: 'braces',
   },
+  {
+    name: 'Datagram',
+    summary: 'A transport experiment for an unfinished messenger. It includes DGProto libraries in Go and Rust and a Wireshark plugin.',
+    stack: 'Go · Rust · Lua',
+    url: repoUrl('datagram-messenger'),
+    icon: 'layers',
+  },
 ] as const
