@@ -42,7 +42,7 @@ export function Nav({ onPalette }: { onPalette: () => void }) {
       <div className="wrap nav-inner">
         <a className="brand" href="#top" onClick={() => setOpen(false)}><Mark /> {profile.handle}</a>
         <div className="nav-tools">
-          <button type="button" className="key-hint js-only" aria-label={`${shortcut}: Open command palette`} onClick={() => { setOpen(false); onPalette() }}>
+          <button type="button" className="key-hint js-only" aria-label={`${shortcut}: Open command palette`} aria-keyshortcuts="Control+k Meta+k /" onClick={() => { setOpen(false); onPalette() }}>
             <Icon name="search" size={15} /><kbd>{shortcut}</kbd>
           </button>
           <a className="nav-external" href={profile.links.github} target="_blank" rel="noreferrer">GitHub <Icon name="upRight" size={15} /></a>

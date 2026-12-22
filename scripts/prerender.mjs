@@ -12,5 +12,5 @@ const slot = '<div id="root"></div>'
 if (!shell.includes(slot)) throw new Error('Missing root in the Vite output')
 // Vite resolves an SSR asset import to /assets/... even with base './'. Keep
 // preload and img URLs relative so forks can deploy under a project subpath.
-const markup = render().replaceAll('\"/assets/', '\"./assets/')
+const markup = render().replaceAll('"/assets/', '"./assets/')
 await writeFile('dist/index.html', shell.replace(slot, () => `<div id="root">${markup}</div>`))

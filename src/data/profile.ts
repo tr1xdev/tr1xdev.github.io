@@ -2,7 +2,7 @@
 export const profile = {
   handle: 'tr1xdev',
   role: 'Backend & systems developer',
-  bio: 'I build messaging services in Go and native desktop tools in Rust. My latest project is Floe, a screen recorder that follows your clicks.',
+  bio: 'I build messaging services in Go and desktop apps in Rust. I wrote a C++ tool that draws this landscape from Git history.',
   about: 'I like the parts of a system nobody sees: protocols, queues, storage and the failure modes between them.',
   process: 'I start with the contract between components, write tests for the awkward cases, then profile the parts that matter. I also build the interfaces for my own tools.',
   availability: 'Open to backend roles and projects',

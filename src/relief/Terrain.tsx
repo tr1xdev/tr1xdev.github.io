@@ -55,12 +55,18 @@ export function HeroMap({ onOpen }: { onOpen: (s: Selection) => void }) {
         <span className="register top-right" aria-hidden="true" />
         <span className="register bottom-left" aria-hidden="true" />
         <span className="register bottom-right" aria-hidden="true" />
-        <button
-          type="button" className="plot-button" onClick={() => onOpen({ id, rank })}
+        <a
+          href={maps[id].image} className="plot-button" aria-haspopup="dialog"
+          onClick={(event) => {
+            // Without JavaScript, or on a modified click, open the vector itself.
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            onOpen({ id, rank })
+          }}
         >
           <span className="sr-only">Inspect {projects[id].name} Git history: </span>
           <Terrain id={id} rank={rank} onTrace={setRank} />
-        </button>
+        </a>
       </div>
       <figcaption className="plot-caption">
         <span className="plot-name"><Icon name="layers" size={16} /> {projects[id].name} <span>/</span> {maps[id].commits} commits</span>
