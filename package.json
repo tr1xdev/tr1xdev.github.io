@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "check:maps": "node scripts/check-maps.mjs",
     "test": "npm run check:maps && npm run build && npm run test:browser",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "previews": "npm run build && node scripts/previews.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

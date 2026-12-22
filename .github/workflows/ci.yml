@@ -68,6 +68,8 @@ jobs:
       - run: npm run check:maps
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Generate social card and previews from the production UI
+        run: node scripts/previews.mjs
       - run: npm run test:browser
       # Upload exactly the static files that passed the production-browser tests.
       - name: Package tested files for Pages
