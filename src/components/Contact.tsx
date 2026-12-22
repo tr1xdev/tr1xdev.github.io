@@ -1,60 +1,31 @@
 import { profile } from '../data/profile'
-import { DitherCanvas } from '../dither/DitherCanvas'
-import { horizon } from '../dither/patterns'
-import { useInView } from '../hooks'
-import { arrow, button, card, cn } from '../ui'
+import { Icon, Mark } from './Icons'
 
-export function Contact({ onCopy }: { onCopy: (text: string, label: string) => void }) {
-  const [ref, inView] = useInView<HTMLDivElement>({ rootMargin: '0px' })
+const { links } = profile
+export const address = links.email || links.telegram || links.github
+export const addressText = address.replace(/^https?:\/\//, '')
 
+export function Contact({ onCopy }: { onCopy: () => void }) {
   return (
-    <div className={cn(card, 'min-h-[520px] overflow-hidden bg-[#0b0b0d] sm-down:min-h-[480px]')} ref={ref} data-reveal>
-      <DitherCanvas
-        field={horizon}
-        width={240}
-        height={110}
-        play={inView}
-        startAt={0.5}
-        className="absolute inset-x-0 top-auto bottom-0 opacity-95 [mask-image:linear-gradient(to_bottom,transparent_0%,#000_55%)] sm-down:left-[-40%] sm-down:w-[180%] print:hidden!"
-      />
-      <div className="relative flex flex-col items-start gap-6 p-[clamp(28px,5vw,64px)]">
-        {profile.availability && <p className="m-0 font-mono text-[12px] text-live-ink">{profile.availability}</p>}
-        <p className="max-w-[900px] text-[length:clamp(38px,6vw,84px)] leading-[0.95] font-semibold tracking-[-0.055em] text-balance">
-          Let’s build something that holds up <em className="text-accent">under load.</em>
-        </p>
-        <a
-          className="group inline-flex items-baseline gap-0.5 border-b-2 border-b-line-2 text-[length:clamp(22px,3.2vw,38px)] font-medium tracking-[-0.03em] transition-[border-color] duration-200 hover:border-b-accent"
-          href={profile.links.github}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span className="text-ink-3">github.com/</span>
-          {profile.githubUser}
-          <span className={cn(arrow, 'ml-2 text-accent')} aria-hidden="true">
-            ↗
-          </span>
-        </a>
-        <div className="flex flex-wrap gap-2.5">
-          {profile.links.email && (
-            <a className={button('primary')} href={`mailto:${profile.links.email}`}>
-              Email me
-            </a>
-          )}
-          {profile.links.telegram && (
-            <a className={button('ghost')} href={profile.links.telegram} target="_blank" rel="noreferrer">
-              Telegram ↗
-            </a>
-          )}
-          {profile.links.email && (
-            <button type="button" className={button('ghost')} onClick={() => onCopy(profile.links.email, 'Email')}>
-              Copy email
-            </button>
-          )}
-          <button type="button" className={button('ghost')} onClick={() => onCopy(profile.links.github, 'GitHub URL')}>
-            Copy GitHub link
-          </button>
+    <footer className="wrap">
+      <section id="contact" className="section contact" aria-labelledby="contact-title">
+        <div>
+          {profile.availability && <p className="availability">{profile.availability}</p>}
+          <h2 id="contact-title">Get in touch<span>.</span></h2>
         </div>
+        <div className="contact-actions">
+          <a className="contact-address" href={links.email ? `mailto:${address}` : address} target={links.email ? undefined : '_blank'} rel="noreferrer">
+            {addressText} <Icon name="upRight" size={24} />
+          </a>
+          <button aria-label={`Copy ${links.email ? 'email' : 'link'}`} title="Copy to clipboard" className="icon-button js-only" type="button" onClick={onCopy}><Icon name="copy" size={19} /></button>
+          {links.email && links.telegram && <a href={links.telegram} className="text-link" target="_blank" rel="noreferrer">Telegram <Icon name="upRight" /></a>}
+        </div>
+      </section>
+      <div className="colophon">
+        <span className="flex items-center gap-2"><Mark /> © <time suppressHydrationWarning>{new Date().getFullYear()}</time> {profile.handle}</span>
+        <a className="text-link" href={profile.source} target="_blank" rel="noreferrer">Site source <Icon name="upRight" size={14} /></a>
+        <a className="text-link" href="#top">Back to top <Icon name="up" size={14} /></a>
       </div>
-    </div>
+    </footer>
   )
 }

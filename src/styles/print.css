@@ -1,22 +1,38 @@
 @media print {
+  @page { margin: 16mm; }
   :root {
-    --color-ink: #111;
-    --color-ink-2: #333;
-    --color-ink-3: #666;
-    --color-line: #ddd;
-    --color-line-2: #ccc;
-    --color-surface: #fff;
+    color-scheme: light; --color-paper: white; --color-ink: #161616; --color-body: #333;
+    --color-muted: #494949; --color-line: #aaa; --color-rule: #aaa; --color-hot: #bf3500;
   }
-  html,
-  body {
-    background: #fff;
-    color: #111;
-  }
-  body {
-    padding: 0;
-  }
-  .can-reveal [data-reveal]:not(.is-in) {
-    opacity: 1;
-    transform: none;
-  }
+  html, body { background: white; color: #111; scrollbar-gutter: auto; }
+  .wrap { width: 100%; }
+  .hero, .about { display: block; padding: 0 0 24px; }
+  .hero-copy, .statement, .body-copy, .intro { max-width: none; }
+  #wordmark { font-size: 64px; margin-block: 12px; }
+  .role { font-size: 21px; }
+  .hero-map, .masthead, .skip, dialog, .toast, .case-preview, .colophon, .decision, button, .section-head .text-link, .language-mix { display: none !important; }
+  .section { padding-block: 16px; }
+  .section h2, .contact h2 { font-size: 28px !important; }
+  .case-grid { grid-template-columns: var(--columns); gap: 18px; }
+  .section-head { margin: 0; }
+  .case-title { display: block; }
+  .case-title h3 { font-size: 20px; }
+  .case-copy, .tool-copy, .body-copy, .intro { min-height: 0; font-size: 13px; }
+  .case-body { padding-top: 12px; }
+  .tags { margin-block: 10px; }
+  .tags li { color: #333; font-size: 10px; }
+  .case-actions { display: block; padding: 0; }
+  .case-actions a { display: block; font-size: 0; min-height: 0; }
+  .case-actions a:not(:first-child), .case-actions svg { display: none; }
+  .case-actions a:first-child::after { content: attr(href); font-size: 10px; overflow-wrap: anywhere; }
+  .more-work { margin: 12px 0; }
+  .more-work a { display: flex; gap: 12px; padding-block: 8px; }
+  .tool-name { font-size: 15px; min-width: 132px; }
+  .more-work svg, .tool-stack { display: none; }
+  .statement { font-size: 17px; margin-block: 14px; }
+  .skill { padding-block: 6px; font-size: 13px; }
+  .location { margin-top: 12px; }
+  .contact { gap: 14px; }
+  .contact-address { font-size: 16px; }
+  .case, .contact, .more-work li, .skill { break-inside: avoid; }
 }
