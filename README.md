@@ -8,13 +8,15 @@ A backend and systems portfolio with a native C++20 tool for exploring real Git 
 
 ## What the landscape shows
 
-[Source Relief](relief) reads a local Git repository. Each file has a profile; peaks indicate groups of commits that frequently touched it. On the site, select **Explore map** to compare Floe and Aerogram, pick a file, inspect the raw counts or open the files most often changed alongside it. The landscape is smoothed; the histogram is not. The numbers count non-merge commits from all contributors at a pinned revision, not personal productivity or lines of code.
+[Source Relief](relief) turns a local Git history into a topographic model. Position along the long edge follows groups of commits. The other axis ranks files by how often they changed. The forty contour levels show **smoothed activity**, not line counts or elapsed time. Select **Explore map** and **Show grid** to inspect each original measurement, including points hidden by a hill. Both repositories are pinned snapshots of non-merge commits by all contributors.
 
-For example, in the [Floe snapshot](src/relief/maps/floe.json), `crates/floe-ui/src/lib.rs` was touched in 55 of 230 commits. In 32 of those commits, `crates/floe-ui/src/design.rs` changed too. The link next to each file goes to the exact version analyzed.
+**Changed together** counts all common commits. **Review hints** instead asks which pairs are particularly likely to change together, excluding sweeping edits. For example, in [Floe](src/relief/maps/floe.json) `export/render.rs` and `export/tests.rs` changed together in 15 of the 26 small commits touching either file. [See one such change](https://github.com/floe-app/desktop/commit/73f1714ed9757c11e4ce58e6cf51ed9fc72d3915). A shared edit is a review lead, not proof of a dependency.
+
+The same C++20 analysis can check a **staged patch** in another local repository. After building the native tool below, run `node relief/capture.mjs --review /path/to/full/checkout`. It lists other files to consider and a real `git show` revision per suggestion. It does not modify the index or require the site.
 
 The repository stores the actual maps and application screenshots. To see the desktop, mobile and inspector previews, run `npm run previews` and open `docs/preview-*.png`. The previews and the social card are generated, not tracked.
 
-The native tool emits the vector illustration and its corresponding JSON report **before deployment**. The browser loads the artwork as an image and overlays just the selectable curves. There is no emulator, continuous render loop, WebGL requirement, API key or C++ toolchain in the frontend build. The same CLI works independently on other repositories. See [the native guide](relief/README.md) for inputs, counts, limitations, algorithms, build commands and reproducible source revisions.
+The native tool emits the vector illustration and its corresponding JSON report **before deployment**. The browser loads the artwork as an image and places the selected sample using coordinates from the report. There is no emulator, continuous render loop, WebGL requirement, API key or C++ toolchain in the frontend build. The same CLI works independently on other repositories. See [the native guide](relief/README.md) for inputs, counts, limitations, algorithms, build commands and reproducible source revisions.
 
 ## Run the website
 
@@ -30,7 +32,7 @@ npm run preview
 `npm run build` checks TypeScript, builds the React 19 and Tailwind CSS 4 frontend with Vite, and pre-renders the initial page to `dist/index.html`. Only `dist/` needs to be served. The projects, technical notes, contact links and SVG remain available without client JavaScript. The map inspector, clock and command palette are progressively enhanced.
 
 - Use **Ctrl K**, **⌘ K** or **/** to open the command palette. Use the arrows, Enter and Escape. On a phone, select **Commands** in the menu.
-- Hover over the terrain or use the file selector and arrow buttons in the inspector. The range input navigates the raw commit windows. A link like `#map/floe/2` selects the second ranked path. Back closes the map after any number of selections.
+- Hover or tap the terrain, choose a file or navigate the grid with the arrow keys. Drag the histogram to change groups. A link like `#map/floe/2` opens the first peak of the second file. `#map/floe/11/8/review` selects file 11, group 8 and review hints. Copy link preserves the selection. Back closes the map after any number of selections.
 - **Code by language** uses a local, dated snapshot for the four featured repositories. **Refresh from GitHub** explicitly requests their public language breakdowns, including `floe-app/desktop`. Failed or partial responses never replace the complete snapshot. This does not update the Git history maps.
 
 ## Update the content
@@ -65,6 +67,7 @@ cmake --build build/relief --config Release
 ctest --test-dir build/relief -C Release --output-on-failure
 node relief/capture.mjs . build/self HEAD
 node scripts/check-maps.mjs build/self
+node relief/capture.mjs --review .    # Read-only, uses the current Git index
 ```
 
 ## CI and GitHub Pages
