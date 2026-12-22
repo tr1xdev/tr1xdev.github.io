@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <system_error>
 
@@ -66,6 +67,44 @@ void publish(const relief::History& history, std::string_view revision, const fs
         throw;
     }
 }
+
+// Quote arbitrary Git path bytes so even an embedded newline or terminal
+// escape cannot create a misleading checklist item. No locale conversion.
+std::string quote_path(std::string_view path) {
+    constexpr char hex[] = "0123456789abcdef";
+    std::string result = "\"";
+    for (unsigned char c : path) {
+        if (c == '\n') result += "\\n";
+        else if (c == '\r') result += "\\r";
+        else if (c == '\t') result += "\\t";
+        else if (c < 0x20 || c >= 0x7f) {
+            result += "\\x";
+            result += hex[c >> 4];
+            result += hex[c & 15];
+        } else {
+            if (c == '\\' || c == '"') result += '\\';
+            result += static_cast<char>(c);
+        }
+    }
+    return result + '"';
+}
+
+void print_review(const relief::Checklist& review) {
+    if (!review.staged) {
+        std::cout << "Nothing staged.\n";
+        return;
+    }
+    std::cout << "Review checklist: " << review.staged << " staged, " << review.unseen << " without history.\n"
+              << "Focused non-merge commits (at most 10 paths); at least 3 shared.\n";
+    if (review.items.empty()) std::cout << "No other paths meet the threshold.\n";
+    for (const auto& item : review.items) {
+        const auto& s = item.suggestion;
+        const auto either = item.focused - s.together + s.touches;
+        std::cout << "[ ] " << quote_path(s.path) << "\n    with " << quote_path(item.anchor)
+                  << " | Jaccard: " << s.together << '/' << either << " (shared/either)\n"
+                  << "    git show " << s.evidence << '\n';
+    }
+}
 }  // namespace
 
 // Keep native paths wide on Windows, including the adapter's output prefix.
@@ -75,13 +114,20 @@ int wmain(int argc, wchar_t* argv[]) {
 int main(int argc, char* argv[]) {
 #endif
     if (argc != 5) {
-        std::cerr << "Usage: relief <revision> <tree.nul> <log.nul> <output-prefix>\n";
+        std::cerr << "Usage: relief <revision> <tree.nul> <log.nul> <output-prefix>\n"
+                  << "       relief --review <tree.nul> <log.nul> <staged.nul>\n";
         return 2;
     }
     try {
         // Binary mode matters on Windows: CR, LF and 0x1a are valid filename bytes.
         std::ifstream tree(fs::path{argv[2]}, std::ios::binary), log(fs::path{argv[3]}, std::ios::binary);
         if (!tree || !log) throw std::runtime_error("Could not open Git input files");
+        if (fs::path{argv[1]} == "--review") {
+            std::ifstream staged(fs::path{argv[4]}, std::ios::binary);
+            if (!staged) throw std::runtime_error("Could not open staged path file");
+            print_review(relief::review(tree, log, staged));
+            return 0;
+        }
         const auto history = relief::analyze(tree, log);
         publish(history, fs::path{argv[1]}.string(), argv[4]);
         std::cout << history.commits << " non-merge commits, " << history.tracked << " tracked paths, "

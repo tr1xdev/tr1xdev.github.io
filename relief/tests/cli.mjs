@@ -15,6 +15,16 @@ function run(revision, status) {
   assert.equal(result.status, status, result.stderr)
 }
 
+function review(paths, status = 0) {
+  writeFileSync(join(dir, 'staged'), paths)
+  const result = spawnSync(process.argv[2], ['--review', 'tree', 'log', 'staged'], {
+    cwd: dir, encoding: 'utf8',
+  })
+  assert.ifError(result.error)
+  assert.equal(result.status, status, result.stderr)
+  return result.stdout.replaceAll('\r\n', '\n')
+}
+
 try {
   writeFileSync(join(dir, 'tree'), 'file\0')
   writeFileSync(join(dir, 'log'), `\0${tip}\0${123}\0\nfile\0`)
@@ -46,6 +56,23 @@ try {
   writeFileSync(join(stage, 'previous.svg'), 'keep')
   run(tip, 1)
   assert.equal(readFileSync(join(stage, 'previous.svg'), 'utf8'), 'keep')
+
+  // Paths are raw Git bytes, not line-oriented text or terminal commands.
+  const anchor = 'file\nwith tab\t', other = 'test\x1b"\\'
+  const names = `${anchor}\0${other}\0`
+  writeFileSync(join(dir, 'tree'), names)
+  writeFileSync(join(dir, 'log'), ['1', '2', 'A'].map(c => `\0${c.repeat(40)}\0${123}\0\n${names}`).join(''))
+  const checks = review(`${anchor}\0new\0`)
+  assert.equal(checks, review(`new\0${anchor}\0`))
+  assert.ok(checks.includes('2 staged, 1 without history'))
+  assert.ok(checks.includes('[ ] "test\\x1b\\"\\\\"'))
+  assert.ok(checks.includes('with "file\\nwith tab\\t" | Jaccard: 3/3'))
+  assert.ok(checks.includes(`git show ${tip}`))
+  assert.equal(review(''), 'Nothing staged.\n')
+  assert.ok(!review(names).includes('[ ]'))
+  assert.ok(review('new\0').includes('No other paths'))
+  review('unterminated', 1)
+  review('\0', 1)
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

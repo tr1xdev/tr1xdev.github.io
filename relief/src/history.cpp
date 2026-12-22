@@ -8,23 +8,29 @@
 #include <string_view>
 #include <system_error>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 namespace relief {
 namespace {
 
 using PathId = std::size_t;
+constexpr std::size_t max_width = 10;
+constexpr std::uint32_t min_shared = 3;
 
 // Keep both directions of the incidence list, not a table of path pairs. This
 // also lets us consume a non-seekable log before we know the window boundaries.
 struct Path {
     std::string name;
     std::vector<std::uint32_t> commits;
+    std::uint32_t focused{};
+    bool staged{};
 };
 
 struct Commit {
     std::string revision;
     std::vector<PathId> paths;
+    bool focused = true;
 };
 
 // EOF is valid between fields, but not in place of a terminating NUL.
@@ -37,10 +43,23 @@ bool read_field(std::istream& input, std::string& field) {
     return true;
 }
 
+std::vector<Path> read_tree(std::istream& tree) {
+    std::vector<Path> paths;
+    std::string name;
+    while (read_field(tree, name)) {
+        if (name.empty()) throw std::runtime_error("Empty path in Git tree");
+        paths.push_back({std::move(name), {}});
+    }
+    return paths;
+}
+
 std::int64_t read_header(std::istream& log, std::string& revision) {
     if (!read_field(log, revision) || (revision.size() != 40 && revision.size() != 64) ||
         revision.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) {
         throw std::runtime_error("Invalid Git object ID");
+    }
+    for (char& c : revision) {
+        if (c >= 'A' && c <= 'F') c = static_cast<char>(c - 'A' + 'a');
     }
     std::string time;
     if (!read_field(log, time)) throw std::runtime_error("Missing committer time");
@@ -62,6 +81,7 @@ std::vector<Commit> read_log(std::istream& log, std::vector<Path>& paths, Histor
     }
 
     std::vector<Commit> commits;
+    std::unordered_set<std::string> changed;
     std::string field;
     bool first_path = false;
     while (read_field(log, field)) {
@@ -73,6 +93,7 @@ std::vector<Commit> read_log(std::istream& log, std::vector<Path>& paths, Histor
             const auto time = read_header(log, commits.emplace_back().revision);
             if (commits.size() == 1 || time < history.earliest) history.earliest = time;
             if (commits.size() == 1 || time > history.latest) history.latest = time;
+            changed.clear();
             first_path = true;
             continue;
         }
@@ -87,6 +108,12 @@ std::vector<Commit> read_log(std::istream& log, std::vector<Path>& paths, Histor
             name.remove_prefix(1);
             first_path = false;
         }
+        // Measure width before dropping historical paths. Stop remembering
+        // names once the commit is too wide, even for a huge import.
+        if (commits.back().focused) {
+            changed.emplace(name);
+            commits.back().focused = changed.size() <= max_width;
+        }
         const auto it = index.find(name);
         if (it == index.end()) continue;
         const PathId id = it->second;
@@ -95,6 +122,11 @@ std::vector<Commit> read_log(std::istream& log, std::vector<Path>& paths, Histor
         if (!seen.empty() && seen.back() == current) continue;
         seen.push_back(current);
         commits.back().paths.push_back(id);
+    }
+    for (const auto& commit : commits) {
+        if (commit.focused) {
+            for (PathId id : commit.paths) ++paths[id].focused;
+        }
     }
     return commits;
 }
@@ -114,17 +146,67 @@ std::vector<PathId> top(const std::vector<Path>& paths, std::size_t limit, auto 
     return ids;
 }
 
+struct Match {
+    PathId anchor{};
+    PathId other{};
+    std::uint32_t together{};
+    std::uint32_t last{};
+};
+
+// One anchor for a map row, or all staged anchors for a single checklist.
+// Each focused incidence expands to at most ten paths. Keep only sparse
+// counters for the current anchor and one winning match per candidate.
+std::vector<Match> rank(const std::vector<Path>& paths, const std::vector<Commit>& commits,
+                        const std::vector<PathId>& anchors, std::size_t limit) {
+    const auto either = [&](const Match& m) -> std::uint64_t {
+        return paths[m.anchor].focused - m.together + paths[m.other].focused;
+    };
+    const auto better = [&](const Match& a, const Match& b) {
+        // Both union and intersection are bounded by the 32-bit commit
+        // count, so 64-bit cross products compare Jaccard exactly.
+        const auto left = a.together * either(b), right = b.together * either(a);
+        if (left != right) return left > right;
+        if (a.together != b.together) return a.together > b.together;
+        if (a.other != b.other) return paths[a.other].name < paths[b.other].name;
+        return paths[a.anchor].name < paths[b.anchor].name;
+    };
+
+    std::vector<Match> best(paths.size());
+    for (PathId id : anchors) {
+        if (paths[id].focused < min_shared) continue;
+        std::unordered_map<PathId, Match> counts;
+        for (auto i : paths[id].commits) {
+            if (!commits[i].focused) continue;
+            for (PathId other : commits[i].paths) {
+                if (other == id || paths[other].staged) continue;
+                auto& match = counts.try_emplace(other, Match{id, other}).first->second;
+                ++match.together;
+                match.last = i;
+            }
+        }
+        for (const auto& [other, match] : counts) {
+            if (match.together < min_shared) continue;
+            if (!best[other].together || better(match, best[other])) best[other] = match;
+        }
+    }
+    std::erase_if(best, [](const Match& m) { return !m.together; });
+    limit = std::min(limit, best.size());
+    std::partial_sort(best.begin(), best.begin() + limit, best.end(), better);
+    best.resize(limit);
+    return best;
+}
+
+Suggestion suggestion(const Match& m, const std::vector<Path>& paths, const std::vector<Commit>& commits) {
+    const auto& other = paths[m.other];
+    return {other.name, m.together, other.focused, commits[m.last].revision};
+}
+
 }  // namespace
 
 History analyze(std::istream& tree, std::istream& log, std::size_t max_files,
                 std::size_t max_windows, std::size_t max_neighbors) {
     if (max_windows == 0) throw std::runtime_error("Expected at least one window");
-    std::vector<Path> paths;
-    std::string name;
-    while (read_field(tree, name)) {
-        if (name.empty()) throw std::runtime_error("Empty path in Git tree");
-        paths.push_back({std::move(name), {}});
-    }
+    auto paths = read_tree(tree);
 
     History history;
     history.tracked = paths.size();
@@ -143,7 +225,7 @@ History analyze(std::istream& tree, std::istream& log, std::size_t max_files,
     for (std::size_t i = 0; i < commits.size(); ++i) {
         auto& window = history.windows[window_of(i)];
         ++window.size;
-        window.end_revision = std::move(commits[i].revision);
+        window.end_revision = commits[i].revision;
     }
 
     // Only expand commits for the displayed rows. A bulk change can contribute
@@ -153,9 +235,13 @@ History analyze(std::istream& tree, std::istream& log, std::size_t max_files,
     };
     for (PathId id : top(paths, max_files, touches)) {
         File file{paths[id].name, touches(id), std::vector<std::uint32_t>(count), {}};
+        file.focused = paths[id].focused;
+        file.examples.resize(count);
         std::vector<std::uint32_t> together(paths.size());
         for (auto i : paths[id].commits) {
-            ++file.bins[window_of(i)];
+            const auto bin = window_of(i);
+            ++file.bins[bin];
+            file.examples[bin] = commits[i].revision;
             if (max_neighbors == 0) continue;
             for (PathId other : commits[i].paths) ++together[other];
         }
@@ -163,9 +249,41 @@ History analyze(std::istream& tree, std::istream& log, std::size_t max_files,
         for (PathId other : top(paths, max_neighbors, [&](PathId p) { return together[p]; })) {
             file.related.push_back({paths[other].name, together[other], touches(other)});
         }
+        for (const auto& match : rank(paths, commits, {id}, 3)) {
+            file.review.push_back(suggestion(match, paths, commits));
+        }
         history.files.push_back(std::move(file));
     }
     return history;
+}
+
+Checklist review(std::istream& tree, std::istream& log, std::istream& staged) {
+    std::unordered_set<std::string> names;
+    std::string name;
+    while (read_field(staged, name)) {
+        if (name.empty()) throw std::runtime_error("Empty staged path");
+        names.insert(std::move(name));
+    }
+    Checklist result;
+    result.staged = result.unseen = names.size();
+    if (names.empty()) return result;
+
+    auto paths = read_tree(tree);
+    History history;
+    const auto commits = read_log(log, paths, history);
+    std::vector<PathId> anchors;
+    for (PathId id = 0; id < paths.size(); ++id) {
+        if (!names.contains(paths[id].name)) continue;
+        paths[id].staged = true;
+        if (paths[id].commits.empty()) continue;
+        --result.unseen;
+        anchors.push_back(id);
+    }
+    for (const auto& match : rank(paths, commits, anchors, 8)) {
+        const auto& anchor = paths[match.anchor];
+        result.items.push_back({anchor.name, anchor.focused, suggestion(match, paths, commits)});
+    }
+    return result;
 }
 
 }  // namespace relief
