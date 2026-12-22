@@ -1,26 +1,97 @@
-name: CI
+name: Portfolio
 
 on:
-  pull_request:
   push:
-    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# Replace obsolete PR runs, but let a Pages deployment already in flight finish.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: portfolio-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  build:
-    name: Typecheck and build
-    runs-on: ubuntu-latest
+  native:
+    name: Source Relief / ${{ matrix.os }} / ${{ matrix.mode }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+        mode: [Release]
+        include:
+          - os: ubuntu-24.04
+            mode: Debug
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Configure (Linux Debug enables ASan and UBSan)
+        run: >-
+          cmake -S relief -B build/relief
+          -DCMAKE_BUILD_TYPE=${{ matrix.mode }}
+          -DRELIEF_SANITIZE=${{ matrix.mode == 'Debug' && 'ON' || 'OFF' }}
+      - name: Compile
+        run: cmake --build build/relief --config ${{ matrix.mode }} --parallel 2
+      - name: Test core and renderer
+        run: ctest --test-dir build/relief -C ${{ matrix.mode }} --output-on-failure
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+          ASAN_OPTIONS: halt_on_error=1
+      - name: Exercise the complete adapter on the checked-out history
+        run: node relief/capture.mjs . build/self HEAD
+      - name: Verify native SVG and report agree
+        run: node scripts/check-maps.mjs build/self
+
+  web:
+    name: Static site / browser and accessibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run check:maps
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      # Upload exactly the static files that passed the production-browser tests.
+      - name: Package tested files for Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  deploy:
+    name: Publish verified site
+    needs: [native, web]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy without rebuilding
+        id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
