@@ -1,7 +1,7 @@
 // Thin, cross-platform adapter around Git. No shell interpolation or network
 // access: point it at a complete local checkout, even if its worktree is dirty.
 import { execFileSync } from 'node:child_process'
-import { closeSync, copyFileSync, mkdirSync, mkdtempSync, openSync, rmSync } from 'node:fs'
+import { closeSync, mkdirSync, mkdtempSync, openSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -41,10 +41,11 @@ function run() {
       '--no-merges', '--no-renames', '--reverse', '--topo-order', '--name-only', '-z',
       '--format=%x00%H%x00%ct', revision, '--',
     ])
-    // Keep argv ASCII even for a checkout in a non-ASCII Windows directory.
-    execFileSync(tool, [revision, 'tree', 'log', 'map'], { cwd: dir, stdio: 'inherit' })
-    mkdirSync(dirname(resolve(output)), { recursive: true })
-    for (const ext of ['svg', 'json']) copyFileSync(join(dir, `map.${ext}`), `${output}.${ext}`)
+    // Let the native writer stage and publish both files at their final
+    // destination. A second pair of independent copies would bypass rollback.
+    const prefix = resolve(output)
+    mkdirSync(dirname(prefix), { recursive: true })
+    execFileSync(tool, [revision, 'tree', 'log', prefix], { cwd: dir, stdio: 'inherit' })
     console.log(`${revision} -> ${output}.{svg,json}`)
   } finally {
     rmSync(dir, { recursive: true, force: true })

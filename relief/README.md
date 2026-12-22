@@ -17,7 +17,7 @@ node relief/capture.mjs /path/to/a/full/checkout build/example HEAD
 
 On Windows, the same commands work with Visual Studio's multi-configuration generator. `capture.mjs` selects `.exe` automatically. To use another build directory set `RELIEF_BIN` to the executable path. Input and output paths may contain spaces. The last argument is optional and defaults to `HEAD`.
 
-Open `build/example.svg` in a browser or read `build/example.json`. The adapter never checks out a revision. It resolves the commit once, streams Git's binary output to temporary files, runs the native compiler there, then copies the two results to the requested prefix. Local modifications are ignored. Inspect filenames in the JSON before publishing a map of a private project.
+Open `build/example.svg` in a browser or read `build/example.json`. The adapter never checks out a revision. It resolves the commit once, streams Git's binary output to temporary files, and passes the final output prefix to the native compiler. Local modifications are ignored. Inspect filenames in the JSON before publishing a map of a private project.
 
 **Without Node:** `relief <full-tip-id> <tree-file> <log-file> <output-prefix>` accepts the byte streams below. Use a binary-preserving shell or file API. The output directory must exist. Use the same full commit ID for both commands; a merge at the tip need not appear in the log.
 
@@ -28,6 +28,12 @@ git log --no-decorate --no-show-signature --no-notes --no-color --no-ext-diff \
   --format=%x00%H%x00%ct "$TIP" -- > log.nul
 build/relief/bin/relief "$TIP" tree.nul log.nul build/example
 ```
+
+### Replacing a map
+
+Both entry points finish writing and closing both files in `<prefix>.relief-tmp` before replacing either output. If the JSON rename fails, the writer restores the previous SVG or removes the newly created one. Do not use symlinks for outputs. A second writer cannot reuse the same staging directory.
+
+This is rollback on ordinary errors, **not** a crash-atomic two-file transaction. Readers can observe different generations between renames. After an interruption, check that no writer is running and inspect the staging directory (especially `previous.svg`) before moving it aside and regenerating the pair.
 
 ## How to read the output
 

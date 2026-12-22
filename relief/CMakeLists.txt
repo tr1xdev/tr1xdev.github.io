@@ -18,6 +18,9 @@ target_compile_features(relief_core PUBLIC cxx_std_20)
 target_include_directories(relief_core PUBLIC include)
 add_executable(relief src/main.cpp)
 target_link_libraries(relief PRIVATE relief_core)
+if(MINGW)
+  target_link_options(relief PRIVATE -municode)
+endif()
 # A stable executable path on both single- and multi-configuration generators.
 set_target_properties(relief PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<0:>")
 
@@ -28,4 +31,10 @@ if(BUILD_TESTING)
     target_link_libraries(${suite}_test PRIVATE relief_core)
     add_test(NAME ${suite} COMMAND ${suite}_test)
   endforeach()
+  # The native build does not require Node. When available, also exercise the
+  # real executable with binary fixtures and filesystem errors on each OS.
+  find_program(NODE_EXECUTABLE node)
+  if(NODE_EXECUTABLE)
+    add_test(NAME cli COMMAND "${NODE_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli.mjs" $<TARGET_FILE:relief>)
+  endif()
 endif()
